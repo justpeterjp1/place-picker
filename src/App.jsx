@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 
 import { sortPlacesByDistance } from './loc.js';
 import Places from './components/Places.jsx';
@@ -38,7 +38,7 @@ function App() {
     setModalOpen(false);
   }
 
-  function handleSelectPlace(id) {
+ function handleSelectPlace(id) {
     setPickedPlaces((prevPickedPlaces) => {
       if (prevPickedPlaces.some((place) => place.id === id)) {
         return prevPickedPlaces;
@@ -47,31 +47,31 @@ function App() {
       return [place, ...prevPickedPlaces];
     });
 
-     
-  const storedIds =JSON.parse(localStorage.getItem('selectedPlaces')) || [];
-  if (storedIds.indexOf(id) === -1) {
-    localStorage.setItem('selectedPlaces', JSON.stringify(id, ...storedIds));
-  }
-  }
+    const storedIds = JSON.parse(localStorage.getItem('selectedPlaces')) || [];
+    if (storedIds.indexOf(id) === -1) {
+      localStorage.setItem('selectedPlaces', JSON.stringify([id, ...storedIds])); // ✅ array brackets
+    }
+}
 
-  function handleRemovePlace() {
+const handleRemovePlace = useCallback(() => {
     setPickedPlaces((prevPickedPlaces) =>
       prevPickedPlaces.filter((place) => place.id !== selectedPlace.current)
     );
     setModalOpen(false);
-
-    const storedIds = JSON.parse(localStorage.getItem('selectedPlaces')) || [];
-    localStorage.setItem('selectedPlaces', JSON.stringify(storedIds.filter((itemId) => itemId !== selectedPlace.current)));
-  }
-
+    const parsed = JSON.parse(localStorage.getItem('selectedPlaces'));
+    const storedIds = Array.isArray(parsed) ? parsed : [];
+    localStorage.setItem('selectedPlaces', JSON.stringify(
+      storedIds.filter((itemId) => itemId !== selectedPlace.current)
+    ));
+}, []); 
   return (
     <>
       <Modal open={modalOpen}>
-        <DeleteConfirmation
+       {modalOpen && <DeleteConfirmation
           onCancel={handleStopRemovePlace}
           onConfirm={handleRemovePlace}
           onClose={handleStopRemovePlace}
-        />
+        />}
       </Modal>
 
       <header>
